@@ -1,3 +1,4 @@
+import { useEffect } from 'react'
 import { SearchInput } from './components/SearchInput'
 import { ItemList } from './components/ItemList'
 import { LoadingState } from './components/LoadingState'
@@ -6,6 +7,25 @@ import { useSearch } from './hooks/useSearch'
 
 export default function App() {
   const { query, setQuery, results, isLoading, error } = useSearch()
+
+  // Enhanced keyboard shortcuts
+  useEffect(() => {
+    const handleKeyDown = (e: KeyboardEvent) => {
+      // Focus search on '/' key
+      if (e.key === '/' && !['INPUT', 'TEXTAREA'].includes((e.target as HTMLElement).tagName)) {
+        e.preventDefault()
+        document.querySelector<HTMLInputElement>('input[type="text"]')?.focus()
+      }
+      
+      // Clear search on 'Escape' key when input is focused
+      if (e.key === 'Escape' && (e.target as HTMLElement).tagName === 'INPUT') {
+        setQuery('')
+      }
+    }
+
+    window.addEventListener('keydown', handleKeyDown)
+    return () => window.removeEventListener('keydown', handleKeyDown)
+  }, [setQuery])
 
   return (
     <div className="min-h-screen bg-gray-950 text-white">
@@ -21,11 +41,24 @@ export default function App() {
             onChange={setQuery}
             placeholder="Search by name, category, or description..."
           />
-          <p className="mt-2 text-xs text-gray-600">
-            Press{' '}
-            <kbd className="px-1 py-0.5 bg-gray-800 rounded text-gray-400 font-mono text-xs">/</kbd>
-            {' '}to focus
-          </p>
+          <div className="mt-2 flex items-center justify-between">
+            <p className="text-xs text-gray-600">
+              Press{' '}
+              <kbd className="px-1 py-0.5 bg-gray-800 rounded text-gray-400 font-mono text-xs">/</kbd>
+              {' '}to focus, {' '}
+              <kbd className="px-1 py-0.5 bg-gray-800 rounded text-gray-400 font-mono text-xs">Esc</kbd>
+              {' '}to clear
+            </p>
+            {query && (
+              <button
+                onClick={() => setQuery('')}
+                className="text-xs text-gray-500 hover:text-gray-300 transition-colors"
+                aria-label="Clear search"
+              >
+                Clear
+              </button>
+            )}
+          </div>
         </div>
 
         {error && (
@@ -37,7 +70,7 @@ export default function App() {
         {isLoading ? (
           <LoadingState />
         ) : results.length > 0 ? (
-          <ItemList items={results} />
+          <ItemList items={results} searchQuery={query} />
         ) : (
           <EmptyState query={query} />
         )}
